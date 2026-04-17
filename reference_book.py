@@ -20,7 +20,7 @@ for contact in contacts_list:
     new_contact = [lastname, firstname, surname] + rest_fields
     contacts_processed.append(new_contact)
 
-    # ПОЛУЧАЕМ номера телефонов чикс без регистрации и смс
+    # ПОЛУЧАЕМ номера телефонов 
 
 phone_pattern = r'(\+7|8)?\s*\(?(\d{3})\)?[\s-]*(\d{3})[\s-]*(\d{2})[\s-]*(\d{2})(?:\s*\(?(?:доб\.|доб|ext\.)?\s*(\d+)\)?)?'
 phone_substitution = r'+7(\2)\3-\4-\5'
@@ -38,11 +38,11 @@ for contact in contacts_processed:
                 formatted_phone = re.sub(phone_pattern, phone_substitution, phone)
             contact[5] = formatted_phone
 
-#   обединение дублей за 100 рублей
+#   обединение дублей 
 
 contact_dict = {}
 for contact in contacts_processed[1:]:
-    key = (contact[0].lower(), contact[1].lower())
+    key = (contact[0].lower(), contact[1].lower(), contact[2].lower())
 
     if key not in contact_dict:
         contact_dict[key] = contact
@@ -55,7 +55,12 @@ for contact in contacts_processed[1:]:
 
 contacts_list_cleaned = [contacts_processed[0]] + list(contact_dict.values())
 
-# форматируем вывод чтобы все выглядило чётко как в еврейской аптеке 
+# форматируем вывод и удоляем пустые строки
+filtered_contacts = [contacts_list_cleaned[0]]   #попытка 1 неудачная пустая строка в конце списка по прежнему появляется
+for contact in contacts_list_cleaned[1:]:
+    if any(contact):
+        filtered_contacts.append(contact)
+contacts_list_cleaned = filtered_contacts
 
 print("=" * 80)
 print("РЕЗУДЛЬТАТ ОБРАБОТКИ АДРЕСНОЙ КНИГИ")
@@ -79,15 +84,12 @@ for i, contact in enumerate(contacts_list_cleaned[1:], start = 1):
     print(f"  Телефон: {contact[5] if contact[5] else 'не указана'}")
     print(f"  Email: {contact[6] if contact[6] else 'не указана'}")
 
-print("\n" + "=" * 80)
+print("=" * 80)
 print("Результат сохранен в файл phonebook.csv")
 print("=" * 80 )
 
 # сохроняем в файл phonebook
-
+contacts_list_cleaned = [c for c in contacts_list_cleaned if any(c)] ##попытка 2 тоже не исправила ситуацию пустая строка так же появляется я уже не знаю что именно влияет на это в интернентах пишут на особенности и windows и того и сяго честно говоря кучу веремени потратил в пустую так и не найдя ответа скила не хвотает однозначно   
 with open("phonebook.csv", "w", encoding="utf-8", newline='') as f :
     datawriter = csv.writer(f, delimiter=',')
     datawriter.writerows(contacts_list_cleaned)
-
-
-
