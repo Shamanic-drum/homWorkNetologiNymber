@@ -1,62 +1,114 @@
+# import csv
+# import re
+# from pprint import pprint
+
+# with open("phonebook_raw.csv", encoding="utf-8") as f:
+#     rows = csv.reader(f, delimiter=",")
+#     contacts_list = list(rows)
+
+# header = contacts_list[0]
+# data = contacts_list[1:]
+# temp_list = []
+
+# phone_pattern = r"(\+7|8)?\s*\(*(\d{3})\)*[\s-]*(\d{3})[\s-]*(\d{2})[\s-]*(\d{2})(\s*\(?доб\.\s*(\d+)\)?)?"
+# phone_sub = r"+7(\2)\3-\4-\5"
+
+# for row in data:
+#     full_name = " ".join(row[:3]).split()
+#     while len(full_name) < 3:
+#         full_name.append("")
+    
+#     phone_raw = row[5]
+#     formatted_phone = re.sub(phone_pattern, phone_sub, phone_raw)
+#     match = re.search(phone_pattern, phone_raw)
+#     if match and match.group(7):
+#         formatted_phone += f" доб.{match.group(7)}"
+
+#     new_row = [
+#         full_name[0],
+#         full_name[1],
+#         full_name[2],
+#         row[3],
+#         row[4],
+#         formatted_phone,
+#         row[6]
+#     ]
+#     temp_list.append(new_row)
+
+# contacts_dict = {}
+# for person in temp_list:
+#     key = (person[0], person[1])
+#     if key not in contacts_dict:
+#         contacts_dict[key] = person
+#     else:
+#         for i in range(2, 7):
+#             if not contacts_dict[key][i] and person[i]:
+#                 contacts_dict[key][i] = person[i]
+
+# final_contacts = [header] + list(contacts_dict.values())
+
+# with open("phonebook.csv", "w", encoding="utf-8", newline="") as f:
+#     datawriter = csv.writer(f, delimiter=',')
+#     datawriter.writerows(final_contacts)
+
+# pprint(final_contacts)
+
+
+
 import csv
 import re
 from pprint import pprint
 
-# 1. Читаем адресную книгу
 with open("phonebook_raw.csv", encoding="utf-8") as f:
     rows = csv.reader(f, delimiter=",")
     contacts_list = list(rows)
 
+header = contacts_list[0]
+data = contacts_list[1:]
+temp_list = []
 
-def process_contacts(contacts):
-    header = contacts[0]
-    data = contacts[1:]
-    processed_list = []
+phone_pattern = r"(\+7|8)?\s*\(*(\d{3})\)*[\s-]*(\d{3})[\s-]*(\d{2})[\s-]*(\d{2})(\s*\(?доб\.\s*(\d+)\)?)?"
+phone_sub = r"+7(\2)\3-\4-\5"
+
+for row in data:
+    full_name = " ".join(row[:3]).split()
+    while len(full_name) < 3:
+        full_name.append("")
     
-    # Исправляем ФИО и форматируем телефоны
-    for row in data:
-        full_name_string = " ".join(row[:3]).strip()
-        name_parts = full_name_string.split(" ")
-        
-        lastname = name_parts[0] if len(name_parts) > 0 else ""
-        firstname = name_parts[1] if len(name_parts) > 1 else ""
-        surname = name_parts[2] if len(name_parts) > 2 else ""
-        
-        organization = row[3]
-        position = row[4]
-        email = row[6]
-        
-        # Форматирование телефона через регулярные выражения
-        phone_raw = row[5]
-        phone_pattern = re.compile(
-            r"(\+7|8)?\s*\(*(\d{3})\)*[\s-]*(\d{3})[\s-]*(\d{2})[\s-]*(\d{2})(\s*\(?(доб\.)\s*(\d+)\)?)?"
-        )
-        phone_substitution = r"+7(\2)\3-\4-\5"
-        if "доб." in phone_raw:
-            phone_substitution += r" доб.\8"
-            
-        phone = phone_pattern.sub(phone_substitution, phone_raw)
-        
-        processed_list.append([lastname, firstname, surname, organization, position, phone, email])
+    # 2. Форматирование телефона
+    phone_raw = row[5]
+    formatted_phone = re.sub(phone_pattern, phone_sub, phone_raw)
+    match = re.search(phone_pattern, phone_raw)
+    if match and match.group(7):
+        formatted_phone += f" доб.{match.group(7)}"
 
-    # Шаг 3: Объединение дубликатов
-    contact_dict = {}
-    for contact in processed_list:
-        # Ключ для группировки
-        key = (contact[0], contact[1])
-        if key not in contact_dict:
-            contact_dict[key] = contact
-        else:
-            for i in range(2, 7):
-                if not contact_dict[key][i]:
-                    contact_dict[key][i] = contact[i]
-    
-    return [header] + list(contact_dict.values())
+    new_row = [
+        full_name[0],    # lastname
+        full_name[1],    # firstname
+        full_name[2],    # surname
+        row[3],          # organization
+        row[4],          # position
+        formatted_phone, # phone
+        row[6]           # email
+    ]
+    temp_list.append(new_row)
 
-final_contacts = process_contacts(contacts_list)
+# 3. Объединение
+contacts_dict = {}
+for person in temp_list:
+    key = (person[0], person[1])
+    if key not in contacts_dict:
+        contacts_dict[key] = person
+    else:
+        # дубль, объединяем пустые поля
+        for i in range(2, 7):
+            if not contacts_dict[key][i] and person[i]:
+                contacts_dict[key][i] = person[i]
 
-# Проверка результата
-pprint(final_contacts)
+final_contacts = [header] + list(contacts_dict.values())
+
 with open("phonebook.csv", "w", encoding="utf-8", newline="") as f:
     datawriter = csv.writer(f, delimiter=',')
     datawriter.writerows(final_contacts)
+
+pprint(final_contacts)
